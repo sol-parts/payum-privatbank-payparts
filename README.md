@@ -20,6 +20,45 @@ Supported operations:
 - `GetStatus` — maps payparts payment states to Payum statuses, including
   `LOCKED` (authorized) and refund detection.
 
+## Payment flow
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor C as Customer
+    participant S as Store
+    participant P as PayParts
+
+    C->>S: Places an order
+    S->>P: Capture — create the payment
+    P-->>S: Checkout token
+    S-->>C: Redirect to the PayParts checkout page
+    C->>P: Picks the number of instalments, confirms with OTP
+    P-->>S: Returns the customer to redirectUrl
+    P->>S: Callback to responseUrl
+    S->>P: Sync — fetch the payment state
+    P-->>S: Authoritative payment state
+    S-->>C: Order result page
+    Note over S,P: The callback body is never trusted:<br/>the state always comes from the API
+```
+
+`Authorize` follows the same path but creates a `hold` payment, so the money is
+locked instead of charged and the store settles it later:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor C as Customer
+    participant S as Store
+    participant P as PayParts
+
+    C->>P: Confirms the hold payment
+    P->>S: Payment state LOCKED — authorized
+    Note over S: Goods shipped, or the order is dropped
+    S->>P: DoCapture — confirm, or Cancel
+    P-->>S: SUCCESS or CANCELED
+```
+
 ## Installation
 
 ```bash

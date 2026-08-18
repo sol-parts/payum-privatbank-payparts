@@ -57,7 +57,8 @@ final class PurchaseActionTest extends TestCase
         $api->method('paymentCreate')->willReturn(['token' => 'pb-payment-token']);
         $api->method('getApiEndpoint')->willReturn('https://payparts2.privatbank.ua');
 
-        // GetHttpRequest лишається з порожнім query — перший вхід, не повернення з back=1.
+        // Gateway тут не викликається (details порожні — LOCKED-гілка не активується),
+        // мок потрібен лише для повного wiring дії.
         $gateway = $this->createMock(GatewayInterface::class);
 
         $action = new CaptureAction();

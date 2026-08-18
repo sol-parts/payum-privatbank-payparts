@@ -21,7 +21,6 @@ use Payum\Core\Exception\RequestNotSupportedException;
 use Payum\Core\GatewayAwareInterface;
 use Payum\Core\GatewayAwareTrait;
 use Payum\Core\Reply\HttpRedirect;
-use Payum\Core\Request\GetHttpRequest;
 use Payum\Core\Request\Sync;
 use Payum\Core\Security\GenericTokenFactoryAwareInterface;
 use Payum\Core\Security\GenericTokenFactoryAwareTrait;
@@ -57,17 +56,6 @@ abstract class PurchaseAction implements ActionInterface, ApiAwareInterface, Gat
         RequestNotSupportedException::assertSupports($this, $request);
 
         $details = ArrayObject::ensureArrayObject($request->getModel());
-
-        // Перехідна сумісність: платежі, створені до переїзду redirectUrl на `done`-токен,
-        // несуть return-URL на capture-токен із `back=1`. Оновити його через API ПриватБанку не
-        // можна (redirectUrl зашитий у платіж при paymentCreate). Нові сюди не заходять — вони
-        // повертаються прямо на `done`.
-        $this->gateway->execute($getHttpRequest = new GetHttpRequest());
-        if (isset($getHttpRequest->query['back'])) {
-            $this->gateway->execute(new Sync($details));
-
-            return;
-        }
 
         // Платіж уже у LOCKED — повторно нічого не створюємо й не редіректимо, просто синхронізуємо
         if (!empty($details['orderId']) && Api::PAYMENT_STATE_LOCKED === ($details['paymentState'] ?? null)) {

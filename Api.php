@@ -141,7 +141,7 @@ class Api
         $result = $this->doRequest($request);
 
         if (empty($result['token'])) {
-            throw new LogicException((string) ($result['message'] ?? 'unknown error'));
+            throw self::failError($url, $result);
         }
 
         return $result;
@@ -187,7 +187,7 @@ class Api
         $result = $this->doRequest($request);
 
         if (self::RESPONSE_STATE_SUCCESS !== ($result['state'] ?? null)) {
-            throw new LogicException((string) ($result['message'] ?? 'unknown error'));
+            throw self::failError($url, $result);
         }
 
         return $result;
@@ -213,7 +213,7 @@ class Api
         $result = $this->doRequest($request);
 
         if (self::RESPONSE_STATE_SUCCESS !== ($result['state'] ?? null)) {
-            throw new LogicException((string) ($result['message'] ?? 'unknown error'));
+            throw self::failError($url, $result);
         }
 
         $result['paymentState'] = self::PAYMENT_STATE_CANCELED;
@@ -241,7 +241,7 @@ class Api
         $result = $this->doRequest($request);
 
         if (self::RESPONSE_STATE_SUCCESS !== ($result['state'] ?? null)) {
-            throw new LogicException((string) ($result['message'] ?? 'unknown error'));
+            throw self::failError($url, $result);
         }
 
         return $result;
@@ -260,6 +260,24 @@ class Api
             ->withBody($this->streamFactory->createStream(
                 \json_encode($body, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE),
             ));
+    }
+
+    /**
+     * Помилка виклику, яку шлюз віддає як HTTP 200 + FAIL-стан у тілі відповіді.
+     * Message — у родинному форматі (текст шлюзу + url + стан), а не голий
+     * `$result['message']`: без url і стану в лозі помилок не видно, який
+     * ендпоінт і чим саме відмовив.
+     *
+     * @param array<mixed> $result
+     */
+    private static function failError(string $url, array $result): LogicException
+    {
+        return new LogicException(\sprintf(
+            '%s for "%s" with state "%s".',
+            (string) ($result['message'] ?? 'unknown error'),
+            $url,
+            (string) ($result['state'] ?? 'unknown'),
+        ));
     }
 
     /** @return array<mixed> */
